@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Custom Trading Card Series</title>
+  <style>
+    :root {
+      --bg-color: #ffffff;
+      --text-primary: #111111;
+      --text-secondary: #666666;
+      --card-radius: 3.5%; /* Matches standard 2.5" x 3.5" card corners */
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 48px 24px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .gallery {
+      width: 100%;
+      max-width: 1200px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 36px 28px;
+    }
+
+    .card-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      perspective: 1000px; /* Enables 3D depth */
+    }
+
+    .card-wrapper {
+      width: 100%;
+      aspect-ratio: 2.5 / 3.5;
+      cursor: pointer;
+      transform-style: preserve-3d;
+      transition: transform 0.15s ease-out;
+      will-change: transform;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+      border-radius: var(--card-radius);
+      box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.16),
+                  0 4px 8px -2px rgba(0, 0, 0, 0.08);
+    }
+
+    .card-wrapper.is-flipped .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: var(--card-radius);
+      overflow: hidden;
+      background-color: #f4f4f5;
+    }
+
+    .card-face img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Subtle light reflection that tracks mouse position */
+    .card-glare {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--card-radius);
+      pointer-events: none;
+      background: radial-gradient(
+        circle at var(--mx, 50%) var(--my, 50%),
+        rgba(255, 255, 255, 0.45) 0%,
+        rgba(255, 255, 255, 0) 65%
+      );
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      mix-blend-mode: overlay;
+    }
+
+    .card-wrapper:hover .card-glare {
+      opacity: 1;
+    }
+
+    .card-caption {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      letter-spacing: 0.02em;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <main class="gallery" id="gallery"></main>
+
+  <script>
+    // 1. Add your cards here (replace image paths with your own files)
+    const cards = [
+      {
+        title: "001 — Card Name",
+        front: "images/card-01-front.webp",
+        back: "images/card-back.webp"
+      },
+      {
+        title: "002 — Card Name",
+        front: "images/card-02-front.webp",
+        back: "images/card-back.webp"
+      },
+      {
+        title: "003 — Card Name",
+        front: "images/card-03-front.webp",
+        back: "images/card-back.webp"
+      },
+      {
+        title: "004 — Card Name",
+        front: "images/card-04-front.webp",
+        back: "images/card-back.webp"
+      }
+    ];
+
+    const gallery = document.getElementById("gallery");
+
+    cards.forEach((card) => {
+      const slot = document.createElement("div");
+      slot.className = "card-slot";
+
+      slot.innerHTML = `
+        <div class="card-wrapper">
+          <div class="card-inner">
+            <div class="card-face card-front">
+              <img src="${card.front}" alt="${card.title} Front" loading="lazy" />
+              <div class="card-glare"></div>
+            </div>
+            <div class="card-face card-back">
+              <img src="${card.back}" alt="${card.title} Back" loading="lazy" />
+              <div class="card-glare"></div>
+            </div>
+          </div>
+        </div>
+        <div class="card-caption">${card.title}</div>
+      `;
+
+      const wrapper = slot.querySelector(".card-wrapper");
+      const glares = slot.querySelectorAll(".card-glare");
+
+      // 3D Tilt & Glare on Hover
+      wrapper.addEventListener("mousemove", (e) => {
+        const rect = wrapper.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        const rotateY = ((x / rect.width) - 0.5) * 24;  // Max 12deg tilt
+        const rotateX = ((y / rect.height) - 0.5) * -24;
+
+        wrapper.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.03)`;
+
+        const mx = (x / rect.width) * 100;
+        const my = (y / rect.height) * 100;
+        glares.forEach((g) => {
+          g.style.setProperty("--mx", `${mx}%`);
+          g.style.setProperty("--my", `${my}%`);
+        });
+      });
+
+      // Reset Tilt on Mouse Leave
+      wrapper.addEventListener("mouseleave", () => {
+        wrapper.style.transform = "rotateX(0deg) rotateY(0deg) scale(1)";
+      });
+
+      // Click to Flip Front / Back
+      wrapper.addEventListener("click", () => {
+        wrapper.classList.toggle("is-flipped");
+      });
+
+      gallery.appendChild(slot);
+    });
+  </script>
+</body>
+</html>
