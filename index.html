@@ -9,7 +9,7 @@
       --bg-color: #ffffff;
       --text-primary: #111111;
       --text-secondary: #666666;
-      --card-radius: 0%; /* Matches standard 2.5" x 3.5" card corners */
+      --card-radius: 0px; /* Square corners */
     }
 
     * {
@@ -39,7 +39,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      perspective: 1000px; /* Enables 3D depth */
+      perspective: 1000px;
     }
 
     .card-wrapper {
@@ -49,6 +49,7 @@
       transform-style: preserve-3d;
       transition: transform 0.15s ease-out;
       will-change: transform;
+      -webkit-tap-highlight-color: transparent; /* Removes gray tap flash on mobile */
     }
 
     .card-inner {
@@ -104,8 +105,10 @@
       mix-blend-mode: overlay;
     }
 
-    .card-wrapper:hover .card-glare {
-      opacity: 1;
+    @media (hover: hover) and (pointer: fine) {
+      .card-wrapper:hover .card-glare {
+        opacity: 1;
+      }
     }
 
     .card-caption {
@@ -122,7 +125,7 @@
   <main class="gallery" id="gallery"></main>
 
   <script>
-    // Add or edit your cards here (replace image paths with your exact filenames)
+    // Add or edit your cards here
     const cards = [
       {
         title: "Series 1 #01",
@@ -132,21 +135,22 @@
       {
         title: "Series 1 #02",
         front: "images/card-02-front.png",
-        back: "images/card-back.png"
+        back: "images/card-02-back.png"
       },
       {
         title: "Series 1 #03",
         front: "images/card-03-front.png",
-        back: "images/card-back.png"
+        back: "images/card-03-back.png"
       },
       {
         title: "Series 1 #04",
         front: "images/card-04-front.png",
-        back: "images/card-back.png"
+        back: "images/card-04-back.png"
       }
     ];
 
     const gallery = document.getElementById("gallery");
+    const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
     cards.forEach((card) => {
       const slot = document.createElement("div");
@@ -171,32 +175,34 @@
       const wrapper = slot.querySelector(".card-wrapper");
       const glares = slot.querySelectorAll(".card-glare");
 
-      // 3D Tilt & Glare on Hover
-      wrapper.addEventListener("mousemove", (e) => {
-        const rect = wrapper.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
+      // Only apply 3D hover tilt on devices with a mouse/trackpad
+      if (canHover) {
+        wrapper.addEventListener("mousemove", (e) => {
+          const rect = wrapper.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
 
-        const rotateY = ((x / rect.width) - 0.5) * 24;  // Max 12deg tilt
-        const rotateX = ((y / rect.height) - 0.5) * -24;
+          const rotateY = ((x / rect.width) - 0.5) * 24;
+          const rotateX = ((y / rect.height) - 0.5) * -24;
 
-        wrapper.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.03)`;
+          wrapper.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.03)`;
 
-        const mx = (x / rect.width) * 100;
-        const my = (y / rect.height) * 100;
-        glares.forEach((g) => {
-          g.style.setProperty("--mx", `${mx}%`);
-          g.style.setProperty("--my", `${my}%`);
+          const mx = (x / rect.width) * 100;
+          const my = (y / rect.height) * 100;
+          glares.forEach((g) => {
+            g.style.setProperty("--mx", `${mx}%`);
+            g.style.setProperty("--my", `${my}%`);
+          });
         });
-      });
 
-      // Reset Tilt on Mouse Leave
-      wrapper.addEventListener("mouseleave", () => {
-        wrapper.style.transform = "rotateX(0deg) rotateY(0deg) scale(1)";
-      });
+        wrapper.addEventListener("mouseleave", () => {
+          wrapper.style.transform = "rotateX(0deg) rotateY(0deg) scale(1)";
+        });
+      }
 
-      // Click to Flip Front / Back
+      // Reset tilt and flip cleanly on click/tap
       wrapper.addEventListener("click", () => {
+        wrapper.style.transform = "rotateX(0deg) rotateY(0deg) scale(1)";
         wrapper.classList.toggle("is-flipped");
       });
 
